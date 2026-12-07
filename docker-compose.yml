@@ -1,0 +1,51 @@
+services:
+  frontend:
+    build: ./frontend
+    ports: ["3000:80"]
+    depends_on: [api-gateway]
+  api-gateway:
+    build: ./api-gateway
+    ports: ["8000:8000"]
+    environment:
+      USER_SERVICE_URL: http://user-service:8001
+      PRODUCT_SERVICE_URL: http://product-service:8002
+      ORDER_SERVICE_URL: http://order-service:8003
+      PAYMENT_SERVICE_URL: http://payment-service:8004
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-local-internal-token}
+    depends_on: [user-service, product-service, order-service, payment-service]
+  user-service:
+    build: ./user-service
+    environment:
+      DATABASE_URL: sqlite:////data/users.db
+      JWT_SECRET: ${JWT_SECRET:-replace-this-development-secret}
+      ADMIN_EMAIL: admin@shop.local
+      ADMIN_PASSWORD: Admin123!
+    volumes: [user_data:/data]
+  product-service:
+    build: ./product-service
+    environment:
+      JWT_SECRET: ${JWT_SECRET:-replace-this-development-secret}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-local-internal-token}
+      DATABASE_URL: sqlite:////data/products.db
+    volumes: [product_data:/data]
+  order-service:
+    build: ./order-service
+    environment:
+      DATABASE_URL: sqlite:////data/orders.db
+      JWT_SECRET: ${JWT_SECRET:-replace-this-development-secret}
+      USER_SERVICE_URL: http://user-service:8001
+      PRODUCT_SERVICE_URL: http://product-service:8002
+      PAYMENT_SERVICE_URL: http://payment-service:8004
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-local-internal-token}
+    depends_on: [user-service, product-service, payment-service]
+    volumes: [order_data:/data]
+  payment-service:
+    build: ./payment-service
+    environment:
+      DATABASE_URL: sqlite:////data/payments.db
+    volumes: [payment_data:/data]
+volumes:
+  user_data:
+  product_data:
+  order_data:
+  payment_data:
